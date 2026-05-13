@@ -1,0 +1,6 @@
+{
+  "name": "Rakta-Seva Connect",
+  "description": "Emergency blood donation platform matching donors with patients in real-time.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": []
+}

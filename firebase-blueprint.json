@@ -1,0 +1,57 @@
+{
+  "entities": {
+    "User": {
+      "title": "User Profile",
+      "description": "User profile containing blood donation status and contact info",
+      "type": "object",
+      "properties": {
+        "full_name": { "type": "string", "description": "Full name of the user" },
+        "phone": { "type": "string", "description": "Phone number" },
+        "blood_group": { "type": "string", "enum": ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"], "description": "Blood group" },
+        "latitude": { "type": "number", "description": "Current latitude" },
+        "longitude": { "type": "number", "description": "Current longitude" },
+        "city": { "type": "string", "description": "City of residence" },
+        "last_donation_date": { "type": "string", "format": "date-time", "description": "Last time user donated blood" },
+        "available": { "type": "boolean", "description": "Is user available for donation" },
+        "profile_image": { "type": "string", "description": "URL to profile image" },
+        "created_at": { "type": "string", "format": "date-time", "description": "Account creation time" }
+      },
+      "required": ["full_name", "phone", "blood_group", "available"]
+    },
+    "EmergencyRequest": {
+      "title": "Emergency Blood Request",
+      "description": "Request for urgent blood donation",
+      "type": "object",
+      "properties": {
+        "patient_name": { "type": "string", "description": "Name of the patient" },
+        "blood_group": { "type": "string", "description": "Required blood group" },
+        "hospital_name": { "type": "string", "description": "Hospital name" },
+        "latitude": { "type": "number", "description": "Hospital latitude" },
+        "longitude": { "type": "number", "description": "Hospital longitude" },
+        "urgency": { "type": "string", "enum": ["low", "medium", "high", "critical"], "description": "Urgency level" },
+        "created_by": { "type": "string", "description": "User ID of requester" },
+        "accepted_by": { "type": "string", "description": "User ID of donor who accepted" },
+        "status": { "type": "string", "enum": ["pending", "accepted", "completed", "cancelled"], "description": "Request status" },
+        "created_at": { "type": "string", "format": "date-time", "description": "Request creation time" }
+      },
+      "required": ["patient_name", "blood_group", "hospital_name", "urgency", "created_by", "status"]
+    },
+    "RequestResponse": {
+      "title": "Request Response",
+      "description": "Interactions with emergency requests",
+      "type": "object",
+      "properties": {
+        "request_id": { "type": "string", "description": "ID of the emergency request" },
+        "donor_id": { "type": "string", "description": "ID of the responding donor" },
+        "accepted": { "type": "boolean", "description": "Whether the donor accepted" },
+        "created_at": { "type": "string", "format": "date-time", "description": "Response time" }
+      },
+      "required": ["request_id", "donor_id", "accepted"]
+    }
+  },
+  "firestore": {
+    "users": { "schema": "User", "description": "User profiles" },
+    "emergency_requests": { "schema": "EmergencyRequest", "description": "Blood donation requests" },
+    "request_responses": { "schema": "RequestResponse", "description": "Donor responses to requests" }
+  }
+}

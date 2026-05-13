@@ -1,0 +1,104 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default Deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // User Profile Rules
+    match /users/{userId} {
+      function isValidUser(data) {
+        return data.full_name is string && data.full_name.size() <= 100 &&
+               data.phone is string && data.phone.size() <= 20 &&
+               data.blood_group in ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"] &&
+               data.available is bool &&
+               (data.city == null || (data.city is string && data.city.size() <= 100));
+      }
+
+      // Allow any signed-in user to see donor profiles
+      allow get: if isSignedIn();
+      allow list: if isSignedIn();
+      
+      // Only the user can create their own profile
+      allow create: if isOwner(userId) && 
+                       isValidUser(incoming()) && 
+                       incoming().created_at == request.time;
+      
+      // Only the user can update their own profile
+      allow update: if isOwner(userId) && 
+                       isValidUser(incoming()) && 
+                       incoming().created_at == existing().created_at && (
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'full_name', 'phone', 'blood_group', 'latitude', 'longitude', 
+          'city', 'last_donation_date', 'available', 'profile_image'
+        ])
+      );
+    }
+
+    // Emergency Request Rules
+    match /emergency_requests/{requestId} {
+      function isValidRequest(data) {
+        return data.patient_name is string && data.patient_name.size() <= 100 &&
+               data.hospital_name is string && data.hospital_name.size() <= 200 &&
+               data.urgency in ["low", "medium", "high", "critical"] &&
+               data.status in ["pending", "accepted", "completed", "cancelled"] &&
+               data.blood_group in ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
+      }
+
+      allow read: if isSignedIn();
+      allow list: if isSignedIn();
+      
+      allow create: if isSignedIn() && 
+                       isValidRequest(incoming()) && 
+                       incoming().created_by == request.auth.uid &&
+                       incoming().status == "pending" &&
+                       incoming().created_at == request.time;
+      
+      allow update: if isSignedIn() && (
+        // Requester can update status or details
+        (existing().created_by == request.auth.uid && isValidRequest(incoming()) && 
+         incoming().diff(existing()).affectedKeys().hasAny(['status', 'patient_name', 'hospital_name', 'urgency'])) ||
+        // Donor can accept request
+        (incoming().status == "accepted" && 
+         incoming().accepted_by == request.auth.uid &&
+         existing().status == "pending" &&
+         incoming().diff(existing()).affectedKeys().hasOnly(['status', 'accepted_by']))
+      );
+    }
+
+    // Request Response Rules
+    match /request_responses/{responseId} {
+      allow read: if isSignedIn() && (
+        resource.data.donor_id == request.auth.uid || 
+        get(/databases/$(database)/documents/emergency_requests/$(resource.data.request_id)).data.created_by == request.auth.uid
+      );
+      
+      allow create: if isSignedIn() && 
+                       incoming().donor_id == request.auth.uid &&
+                       incoming().created_at == request.time &&
+                       exists(/databases/$(database)/documents/emergency_requests/$(incoming().request_id));
+    }
+  }
+}

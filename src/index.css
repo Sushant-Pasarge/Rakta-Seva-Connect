@@ -1,0 +1,61 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --color-primary: #dc2626;
+  --color-primary-container: #fee2e2;
+  --color-on-primary-container: #991b1b;
+  --color-surface: #ffffff;
+  --color-surface-variant: #f8fafc;
+  --radius-xl: 1.5rem;
+  --radius-2xl: 2rem;
+  --radius-3xl: 2.5rem;
+  
+  @keyframes ripple {
+    0% { transform: scale(1); opacity: 0.4; }
+    100% { transform: scale(2.5); opacity: 0; }
+  }
+}
+
+@layer base {
+  body {
+    @apply bg-slate-50 text-slate-900 antialiased selection:bg-red-100 selection:text-red-900 overflow-x-hidden;
+    font-feature-settings: "cv11", "ss01";
+  }
+  a {
+    @apply no-underline;
+  }
+}
+
+@layer components {
+  .m3-card {
+    @apply bg-white rounded-3xl border border-slate-100 shadow-sm transition-all duration-300;
+  }
+  
+  .m3-card-elevated {
+    @apply bg-white rounded-3xl shadow-lg shadow-slate-200/50 border border-slate-50 transition-all duration-300;
+  }
+
+  .m3-btn-primary {
+    @apply bg-red-600 text-white rounded-2xl py-4 px-6 font-bold shadow-lg shadow-red-200/50 hover:bg-red-700 active:scale-95 transition-all disabled:opacity-50 flex items-center justify-center gap-2;
+  }
+
+  .btn-sos {
+    @apply relative overflow-hidden bg-gradient-to-br from-red-500 to-red-700 text-white rounded-full p-6 shadow-2xl;
+  }
+
+  .btn-sos::after {
+    content: '';
+    @apply absolute inset-0 rounded-full border-4 border-red-400 opacity-0;
+    animation: ripple 2s infinite;
+  }
+
+  .scrollbar-none {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
+}
